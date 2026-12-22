@@ -261,7 +261,16 @@ async def health(request: Request) -> JSONResponse:
 # --------------------------------------------------------------------------
 # 组装
 # --------------------------------------------------------------------------
-app = mcp.streamable_http_app()
+# 云端部署的域名不是 localhost，SDK 默认的 DNS rebinding 保护会把 Host 判为非法（421）。
+# 这里显式关掉该校验：外部访问靠 /bridge/* 的 BRIDGE_TOKEN 与随机域名兜底。
+try:
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    _SEC = TransportSecuritySettings(enable_dns_rebinding_protection=False)
+    app = mcp.streamable_http_app(transport_security=_SEC)
+except Exception as _e:  # 老版本 SDK 不支持该参数时退回默认
+    print(f"[bridge] transport_security 参数不可用，使用默认：{_e}")
+    app = mcp.streamable_http_app()
 app.router.routes.insert(0, Route("/bridge/poll", bridge_poll, methods=["GET", "POST"]))
 app.router.routes.insert(0, Route("/bridge/report", bridge_report, methods=["POST"]))
 app.router.routes.insert(0, Route("/health", health, methods=["GET"]))
