@@ -1,0 +1,12 @@
+# 免费托管用：Render 蓝图文件。
+# 用法：把本目录推到 GitHub，在 Render 里 New → Blueprint，选这个仓库，
+# 它会按 Dockerfile 构建、免费实例部署，不用绑卡。
+services:
+  - type: web
+    name: phone-bridge
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: BRIDGE_TOKEN
+        generateValue: true

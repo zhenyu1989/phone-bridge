@@ -1,0 +1,25 @@
+services:
+  bridge:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: "8000"
+      BRIDGE_TOKEN: "${BRIDGE_TOKEN:?请先在 .env 里设置 BRIDGE_TOKEN}"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [bridge]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: "${DOMAIN:?请先在 .env 里设置 DOMAIN}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
