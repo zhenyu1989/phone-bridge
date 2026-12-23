@@ -141,7 +141,10 @@ async def _run(action: str, args: Dict[str, Any], timeout: float = DEFAULT_TIMEO
                          mimeType=res.get("image_mime") or "image/png"),
         ]
     if res.get("ok"):
-        return [TextContent(type="text", text=res.get("output") or "完成")]
+        text = res.get("output")
+        if not text:
+            text = json.dumps(res, ensure_ascii=False)
+        return [TextContent(type="text", text=text)]
     return [TextContent(type="text", text="失败：" + str(res.get("error") or res.get("output") or "未知原因"))]
 
 
@@ -216,6 +219,54 @@ async def phone_shell(command: str) -> list:
     不要执行 rm、格式化、卸载之类破坏性命令。
     """
     return await _run("shell", {"cmd": command}, timeout=DEFAULT_TIMEOUT + 10)
+
+
+@mcp.tool()
+async def phone_dump_ui(max_nodes: int = 300) -> list:
+    """读取当前前台页面的无障碍控件树，包括文字、描述、资源 ID、坐标、可点击和输入焦点。"""
+    return await _run("dump_ui", {"max_nodes": max(20, min(int(max_nodes), 800))}, timeout=DEFAULT_TIMEOUT + 10)
+
+
+@mcp.tool()
+async def phone_find_and_click(
+    text: str = "",
+    content_description: str = "",
+    resource_id: str = "",
+    class_name: str = "",
+    exact: bool = False,
+    clickable_only: bool = False,
+    timeout_ms: int = 0,
+) -> list:
+    """按文字、内容描述、资源 ID 或类名查找控件并点击。可设置 timeout_ms 等待页面出现。"""
+    args = {
+        "text": text,
+        "content_description": content_description,
+        "resource_id": resource_id,
+        "class_name": class_name,
+        "exact": exact,
+        "clickable_only": clickable_only,
+        "timeout_ms": max(0, min(int(timeout_ms), 15000)),
+    }
+    return await _run("find_and_click", args, timeout=DEFAULT_TIMEOUT + 15)
+
+
+@mcp.tool()
+async def phone_wait_for(
+    text: str = "",
+    package: str = "",
+    resource_id: str = "",
+    exact: bool = False,
+    timeout_ms: int = 5000,
+) -> list:
+    """等待指定文字、包名或资源 ID 出现在当前页面，用于点击后确认页面切换。"""
+    args = {
+        "text": text,
+        "package": package,
+        "resource_id": resource_id,
+        "exact": exact,
+        "timeout_ms": max(500, min(int(timeout_ms), 15000)),
+    }
+    return await _run("wait_for", args, timeout=DEFAULT_TIMEOUT + 15)
 
 
 # --------------------------------------------------------------------------
